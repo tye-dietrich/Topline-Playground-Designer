@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Topline Playground Designer</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Segoe UI',Arial,sans-serif;background:#111;color:#fff;height:100vh;display:flex;flex-direction:column;font-size:13px;overflow:hidden}
+  input,button{font-family:inherit}
+  button{cursor:pointer}
+
+  /* ── Header ── */
+  #header{display:flex;align-items:center;justify-content:space-between;padding:8px 16px;background:#000;border-bottom:2px solid #FACC15;flex-shrink:0}
+  #logo{background:#FACC15;color:#000;font-weight:900;padding:4px 10px;border-radius:4px;font-size:15px;letter-spacing:1px}
+  #header-sub{color:#888;font-size:11px;margin-left:8px}
+  #header-tabs{display:flex;gap:6px}
+  .tab-btn{background:#222;color:#ccc;border:none;padding:6px 12px;border-radius:4px;font-size:12px;font-weight:600}
+  .tab-btn.active{background:#FACC15;color:#000}
+  #zoom-controls{display:flex;align-items:center;gap:6px}
+  .hbtn{background:#222;color:#fff;border:1px solid #333;padding:5px 10px;border-radius:4px;font-size:12px}
+  #zoom-label{color:#FACC15;font-size:12px;min-width:36px;text-align:center}
+
+  /* ── Setup screens ── */
+  #setup-screen{flex:1;display:flex;align-items:center;justify-content:center;overflow:auto;padding:20px}
+  .setup-card{background:#1a1a1a;border:1px solid #333;border-radius:12px;padding:28px;width:440px;max-width:95vw}
+  .setup-card h2{color:#FACC15;font-size:17px;margin-bottom:18px}
+  .method-grid{display:flex;gap:16px;flex-wrap:wrap;justify-content:center}
+  .method-card{background:#1a1a1a;border:2px solid #333;border-radius:10px;padding:24px 18px;width:160px;cursor:pointer;text-align:center;transition:border-color .2s}
+  .method-card:hover{border-color:#FACC15}
+  .method-card .icon{font-size:32px;margin-bottom:10px}
+  .method-card h3{color:#fff;font-size:13px;margin-bottom:6px}
+  .method-card p{color:#666;font-size:11px;line-height:1.5}
+  .back-btn{background:none;border:none;color:#888;font-size:12px;margin-bottom:14px;padding:0}
+  label.lbl{display:block;color:#888;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.5px;margin-bottom:4px;margin-top:10px}
+  input.inp{width:100%;background:#111;border:1px solid #444;border-radius:4px;padding:8px 10px;color:#fff;font-size:13px;outline:none}
+  input.inp:focus{border-color:#FACC15}
+  .row{display:flex;gap:10px}
+  .row>div{flex:1}
+  .area-info{background:#111;border-radius:6px;padding:8px 10px;font-size:11px;color:#666;margin-top:8px}
+  .primary-btn{width:100%;background:#FACC15;color:#000;border:none;padding:11px 0;border-radius:6px;font-weight:700;font-size:14px;margin-top:14px}
+  .primary-btn:hover{background:#fde047}
+  .warn-box{background:#1c1400;border:1px solid #713f12;border-radius:6px;padding:10px 12px;font-size:11px;color:#fbbf24;margin-top:10px;line-height:1.6}
+  .success-box{background:#052e16;border:1px solid #166534;border-radius:4px;padding:6px 10px;font-size:11px;color:#22C55E;margin-bottom:6px}
+  .error-box{background:#7f1d1d;border:1px solid #991b1b;border-radius:4px;padding:6px 10px;font-size:11px;color:#FCA5A5;margin-bottom:6px}
+  .map-frame-wrap{border-radius:6px;overflow:hidden;border:1px solid #333;margin-top:8px;background:#222;height:220px;display:flex;align-items:center;justify-content:center}
+  .map-placeholder{text-align:center;color:#555;font-size:12px}
+  .map-placeholder div{font-size:28px;margin-bottom:8px}
+  #map-iframe{width:100%;height:220px;border:none;display:block}
+
+  /* ── Designer layout ── */
+  #designer{flex:1;display:none;overflow:hidden;flex-direction:row}
+  #lib-panel{width:195px;background:#1a1a1a;border-right:1px solid #333;overflow-y:auto;padding:8px;flex-shrink:0}
+  #lib-title{color:#FACC15;font-weight:700;font-size:10px;letter-spacing:1px;text-transform:uppercase;margin-bottom:8px}
+  .lib-item{background:#222;border:1px solid #333;border-radius:6px;padding:8px 10px;margin-bottom:6px;cursor:grab;display:flex;align-items:center;gap:8px;transition:border-color .15s;user-select:none}
+  .lib-item:hover{border-color:#FACC15}
+  .lib-item .li-icon{font-size:15px}
+  .lib-item .li-name{font-weight:600;font-size:11px}
+  .lib-item .li-meta{color:#888;font-size:10px}
+  .li-price{color:#22C55E}
+  #canvas-wrap{flex:1;overflow:auto;background:#161616;display:flex;padding:32px;justify-content:flex-start;align-items:flex-start}
+  #canvas-area{position:relative;flex-shrink:0}
+  #playground{position:relative;background:#2a2a2a;cursor:crosshair}
+  .dim-label-top{position:absolute;top:-18px;left:0;color:#666;font-size:10px}
+  .dim-label-left{position:absolute;left:-48px;color:#666;font-size:10px;transform-origin:right center;white-space:nowrap}
+  .overlap-warn{background:#7f1d1d;border:1px solid #EF4444;border-radius:4px;padding:6px 10px;font-size:11px;color:#FCA5A5;margin-top:8px;display:none}
+  .placed-game{position:absolute;cursor:move;user-select:none}
+  .placed-game svg{display:block;pointer-events:none}
+  .game-toolbar{position:absolute;top:-24px;left:0;display:none;gap:4px}
+  .placed-game.selected .game-toolbar{display:flex}
+  .gt-btn{background:#FACC15;color:#000;border:none;padding:2px 7px;border-radius:3px;font-size:11px;font-weight:700}
+  .gt-btn.del{background:#EF4444;color:#fff}
+  #price-panel{width:215px;background:#1a1a1a;border-left:1px solid #333;padding:12px;overflow-y:auto;display:flex;flex-direction:column;flex-shrink:0}
+  #price-title{color:#FACC15;font-weight:700;font-size:10px;letter-spacing:1px;text-transform:uppercase;margin-bottom:8px}
+  .price-empty{color:#555;font-size:11px;margin-top:20px;text-align:center}
+  .price-row{display:flex;justify-content:space-between;margin-bottom:4px;font-size:11px;padding:5px 6px;border-radius:3px;cursor:pointer}
+  .price-row:hover{background:#222}
+  .price-row.sel{background:#2a2a1a}
+  .price-row span.amt{color:#22C55E}
+  .price-divider{border-top:1px solid #333;margin:8px 0}
+  .price-mob{display:flex;justify-content:space-between;font-size:11px;color:#888;margin-bottom:4px}
+  .price-total{display:flex;justify-content:space-between;font-weight:700;font-size:14px;color:#FACC15;margin-top:8px}
+  .price-note{color:#555;font-size:9px;margin-top:8px;line-height:1.5}
+  .quote-cta{width:100%;background:#FACC15;color:#000;border:none;padding:10px 0;border-radius:6px;font-weight:700;font-size:12px;margin-top:auto}
+  .canvas-info{margin-top:10px;padding:8px;background:#111;border-radius:4px;font-size:10px;color:#555;line-height:1.7}
+
+  /* ── Admin ── */
+  #admin-panel{flex:1;display:none;overflow:auto;padding:24px;background:#111}
+  .admin-inner{max-width:860px;margin:0 auto}
+  .admin-title{color:#FACC15;font-weight:700;font-size:15px;margin-bottom:18px}
+  .admin-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+  .admin-card{background:#1a1a1a;border:1px solid #333;border-radius:8px;padding:16px}
+  .admin-card h3{font-size:12px;color:#ccc;font-weight:600;margin-bottom:12px}
+  .admin-game-row{display:flex;align-items:center;justify-content:space-between;padding:5px 0;border-bottom:1px solid #1f1f1f;font-size:11px}
+  .admin-game-row .meta{color:#888}
+  .del-btn{background:#7f1d1d;border:none;color:#FCA5A5;padding:2px 7px;border-radius:3px;font-size:10px}
+  .add-game-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:10px}
+  .add-game-btn{grid-column:1/-1;background:#FACC15;color:#000;border:none;padding:7px 0;border-radius:4px;font-weight:700;font-size:12px;margin-top:4px}
+  .quotes-empty{background:#111;border-radius:6px;padding:24px;text-align:center;color:#555;font-size:12px}
+
+  /* ── Quote panel ── */
+  #quote-panel{flex:1;display:none;overflow:auto;padding:24px;background:#111;justify-content:center}
+  .quote-inner{width:480px;max-width:100%}
+  .quote-title{color:#FACC15;font-weight:700;font-size:15px;margin-bottom:4px}
+  .quote-sub{color:#666;font-size:12px;margin-bottom:18px}
+  .quote-summary{background:#1a1a1a;border:1px solid #333;border-radius:8px;padding:14px;margin-bottom:18px}
+  .qs-title{font-weight:600;font-size:10px;color:#888;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px}
+  .qs-row{display:flex;justify-content:space-between;font-size:11px;color:#888;margin-bottom:3px}
+  .qs-total{display:flex;justify-content:space-between;font-weight:700;color:#FACC15;border-top:1px solid #333;margin-top:8px;padding-top:8px}
+  .submit-btn{width:100%;background:#FACC15;color:#000;border:none;padding:13px 0;border-radius:6px;font-weight:700;font-size:14px;margin-top:6px}
+  .submit-btn:disabled{background:#333;color:#666;cursor:default}
+  .form-note{color:#555;font-size:10px;margin-top:8px;text-align:center}
+  #quote-success{flex:1;display:none;align-items:center;justify-content:center;background:#111;flex-direction:column;text-align:center;padding:40px}
+  #quote-success .big{font-size:48px;margin-bottom:14px}
+  #quote-success h2{color:#FACC15;font-size:20px;margin-bottom:8px}
+  #quote-success p{color:#888;font-size:13px}
+</style>
+</head>
+<body>
+
+<!-- ════════════════════════════════════════════
+     HEADER
+════════════════════════════════════════════ -->
+<div id="header">
+  <div style="display:flex;align-items:center;gap:8px">
+    <div id="logo">TOPLINE</div>
+    <span id="header-sub">Playground Designer</span>
+  </div>
+  <div id="header-tabs">
+    <button class="tab-btn active" onclick="switchTab('designer')">🎨 Designer</button>
+    <button class="tab-btn" onclick="switchTab('admin')">⚙️ Admin</button>
+    <button class="tab-btn" onclick="switchTab('quote')">📋 Quote</button>
+  </div>
+  <div id="zoom-controls">
+    <button class="hbtn" onclick="changeZoom(-0.1)">−</button>
+    <span id="zoom-label">100%</span>
+    <button class="hbtn" onclick="changeZoom(0.1)">+</button>
+    <button class="hbtn" style="background:#333;color:#aaa" onclick="newDesign()">New</button>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════
+     SETUP — METHOD SELECT
+════════════════════════════════════════════ -->
+<div id="setup-screen">
+  <div id="step-method">
+    <div style="text-align:center;margin-bottom:30px">
+      <div style="background:#FACC15;color:#000;font-weight:900;font-size:20px;padding:5px 16px;border-radius:6px;display:inline-block;letter-spacing:2px;margin-bottom:8px">TOPLINE</div>
+      <div style="color:#888;font-size:13px">Playground Designer — Choose Setup Method</div>
+    </div>
+    <div class="method-grid">
+      <div class="method-card" onclick="chooseMethod('geo')">
+        <div class="icon">🗺️</div>
+        <h3>School Address</h3>
+        <p>Enter address to load satellite map and view your playground</p>
+      </div>
+      <div class="method-card" onclick="chooseMethod('drone')">
+        <div class="icon">🚁</div>
+        <h3>Drone Photo</h3>
+        <p>Upload a drone photo and set real-world scale</p>
+      </div>
+      <div class="method-card" onclick="chooseMethod('manual')">
+        <div class="icon">📐</div>
+        <h3>Manual Dimensions</h3>
+        <p>Enter width and length to create a blank canvas</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Step: dimensions / geo / drone -->
+  <div id="step-dims" style="display:none">
+    <div class="setup-card">
+      <button class="back-btn" onclick="goBack()">← Back</button>
+      <h2 id="dims-title">📐 Manual Dimensions</h2>
+
+      <!-- GEO section -->
+      <div id="geo-section" style="display:none">
+        <div style="background:#0f172a;border:1px solid #1e40af;border-radius:6px;padding:10px 12px;margin-bottom:12px;font-size:11px">
+          <div style="color:#60a5fa;font-weight:700;margin-bottom:4px">🔑 Google Maps API Key</div>
+          <input class="inp" id="api-key-input" type="password" placeholder="AIzaSy... (paste your key here)" style="font-family:monospace;font-size:11px"/>
+          <div style="color:#475569;font-size:10px;margin-top:4px">Enable: Maps Embed API + Geocoding API in Google Cloud Console</div>
+        </div>
+        <label class="lbl">School Address</label>
+        <div style="display:flex;gap:8px;margin-bottom:6px">
+          <input class="inp" id="addr-input" placeholder="123 Main St, Toronto, ON" style="flex:1" onkeydown="if(event.key==='Enter')searchMap()"/>
+          <button onclick="searchMap()" style="background:#FACC15;color:#000;border:none;padding:0 14px;border-radius:4px;font-weight:700;font-size:12px" id="map-search-btn">Search</button>
+        </div>
+        <div id="map-error" class="error-box" style="display:none"></div>
+        <div id="map-success" class="success-box" style="display:none"></div>
+        <div class="map-frame-wrap" id="map-frame-wrap">
+          <div class="map-placeholder"><div>🗺️</div>Enter your API key &amp; address,<br>then click Search</div>
+        </div>
+        <div class="warn-box" id="api-key-hint">
+          <strong>No API key?</strong> Go to <span style="color:#60a5fa">console.cloud.google.com</span> →
+          Create project → Enable <em>Maps Embed API</em> &amp; <em>Geocoding API</em> →
+          Credentials → Create API Key
+        </div>
+      </div>
+
+      <!-- DRONE section -->
+      <div id="drone-section" style="display:none">
+        <label class="lbl">Upload Drone Photo</label>
+        <div id="drone-drop" onclick="document.getElementById('drone-file').click()"
+          style="border:2px dashed #444;border-radius:6px;padding:20px;text-align:center;cursor:pointer;background:#111;min-height:100px;display:flex;align-items:center;justify-content:center;margin-bottom:10px">
+          <span style="color:#666;font-size:12px">📸 Click to upload drone photo</span>
+        </div>
+        <input type="file" id="drone-file" accept="image/*" style="display:none" onchange="loadDrone(event)"/>
+        <img id="drone-preview" style="display:none;max-width:100%;max-height:180px;border-radius:4px;margin-bottom:10px"/>
+        <div id="drone-scale" style="display:none;background:#111;border:1px solid #333;border-radius:6px;padding:10px;font-size:11px;color:#888">
+          <div style="color:#FACC15;font-weight:600;margin-bottom:6px">Set Scale</div>
+          Measure two known points on the photo and enter the real distance.
+          <div style="display:flex;gap:8px;align-items:center;margin-top:8px">
+            <input class="inp" type="number" placeholder="Distance (ft)" style="flex:1;font-size:11px;padding:5px 8px"/>
+            <button style="background:#FACC15;color:#000;border:none;padding:6px 10px;border-radius:4px;font-weight:700;font-size:11px">Set Scale</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Always-visible dimensions -->
+      <div class="row" style="margin-top:12px">
+        <div><label class="lbl">Width (ft)</label><input class="inp" id="inp-w" type="number" value="100" min="10" max="500"/></div>
+        <div><label class="lbl">Length (ft)</label><input class="inp" id="inp-h" type="number" value="80" min="10" max="500"/></div>
+      </div>
+      <div class="area-info" id="area-info">Area: 8,000 sq ft · 743 m²</div>
+      <button class="primary-btn" onclick="openDesigner()">Open Playground Designer →</button>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════
+     DESIGNER
+════════════════════════════════════════════ -->
+<div id="designer">
+  <!-- Library -->
+  <div id="lib-panel">
+    <div id="lib-title">Game Library</div>
+    <div id="lib-items"></div>
+  </div>
+
+  <!-- Canvas -->
+  <div id="canvas-wrap">
+    <div id="canvas-area">
+      <div class="dim-label-top" id="dim-top"></div>
+      <div class="dim-label-left" id="dim-left"></div>
+      <div id="playground"
+        ondragover="event.preventDefault()"
+        ondrop="dropGame(event)"
+        onclick="clearSelection()">
+      </div>
+      <div class="overlap-warn" id="overlap-warn">⚠️ Games are overlapping — please reposition to maintain spacing.</div>
+    </div>
+  </div>
+
+  <!-- Pricing -->
+  <div id="price-panel">
+    <div id="price-title">Estimate</div>
+    <div id="price-list"><div class="price-empty">Drag games onto the canvas to see pricing</div></div>
+    <div id="price-totals" style="display:none">
+      <div class="price-divider"></div>
+      <div class="price-mob"><span>Mobilization</span><span id="mob-amt"></span></div>
+      <div class="price-total"><span>TOTAL</span><span id="total-amt"></span></div>
+      <div class="price-note">*Estimate only. Final pricing subject to site visit and official quote.</div>
+    </div>
+    <button class="quote-cta" onclick="switchTab('quote')" style="margin-top:12px">Request Quote →</button>
+    <div class="canvas-info" id="canvas-info"></div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════
+     ADMIN
+════════════════════════════════════════════ -->
+<div id="admin-panel">
+  <div class="admin-inner">
+    <div class="admin-title">⚙️ Admin Dashboard</div>
+    <div class="admin-grid">
+      <div class="admin-card">
+        <h3>Game Library Manager</h3>
+        <div id="admin-game-list"></div>
+        <div style="border-top:1px solid #222;padding-top:10px;margin-top:4px">
+          <div style="font-size:10px;color:#888;font-weight:700;text-transform:uppercase;margin-bottom:6px">Add New Game</div>
+          <div class="add-game-grid">
+            <input class="inp" id="ag-name" placeholder="Game name" style="font-size:11px;padding:5px 8px"/>
+            <input class="inp" id="ag-icon" placeholder="Emoji icon" style="font-size:11px;padding:5px 8px"/>
+            <input class="inp" id="ag-w" type="number" placeholder="Width ft" style="font-size:11px;padding:5px 8px"/>
+            <input class="inp" id="ag-h" type="number" placeholder="Height ft" style="font-size:11px;padding:5px 8px"/>
+            <input class="inp" id="ag-price" type="number" placeholder="Price $" style="font-size:11px;padding:5px 8px"/>
+            <input class="inp" id="ag-color" type="color" value="#FACC15" style="padding:2px;height:32px"/>
+          </div>
+          <button class="add-game-btn" onclick="adminAddGame()">+ Add Game</button>
+        </div>
+      </div>
+      <div class="admin-card">
+        <h3>Quote Requests</h3>
+        <div id="admin-quotes">
+          <div class="quotes-empty"><div style="font-size:28px;margin-bottom:8px">📋</div>No quotes submitted yet.<br><span style="font-size:10px">Submitted quotes appear here.</span></div>
+        </div>
+        <div style="margin-top:12px;background:#111;border-radius:6px;padding:10px">
+          <div style="font-size:10px;color:#888;font-weight:700;text-transform:uppercase;margin-bottom:6px">Current Session Layout</div>
+          <div id="admin-layout-info" style="font-size:11px;color:#666"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════════
+     QUOTE
+════════════════════════════════════════════ -->
+<div id="quote-panel" style="display:none">
+  <div class="quote-inner">
+    <div class="quote-title">📋 Request Official Quote</div>
+    <div class="quote-sub">Your design will be attached automatically.</div>
+    <div class="quote-summary">
+      <div class="qs-title">Design Summary</div>
+      <div id="quote-summary-body"></div>
+      <div class="qs-total"><span>Estimated Total</span><span id="qs-total"></span></div>
+    </div>
+    <label class="lbl">School Name</label>
+    <input class="inp" id="q-school" placeholder="Sir John A. MacDonald PS"/>
+    <label class="lbl">Contact Name</label>
+    <input class="inp" id="q-contact" placeholder="Jane Smith"/>
+    <label class="lbl">City</label>
+    <input class="inp" id="q-city" placeholder="Shelburne, ON"/>
+    <label class="lbl">Email Address</label>
+    <input class="inp" id="q-email" type="email" placeholder="principal@school.ca"/>
+    <label class="lbl">Phone Number</label>
+    <input class="inp" id="q-phone" type="tel" placeholder="(519) 000-0000"/>
+    <button class="submit-btn" id="submit-btn" onclick="submitQuote()" disabled>Submit Quote Request →</button>
+    <div class="form-note">By submitting, you agree to be contacted by Topline Pavement Services.</div>
+  </div>
+</div>
+<div id="quote-success">
+  <div class="big">✅</div>
+  <h2>Quote Request Submitted!</h2>
+  <p>Topline Pavement Services will contact you within 1–2 business days.</p>
+</div>
+
+<script>
+// ════════════════════════════════════════════
+// DATA
+// ════════════════════════════════════════════
+const MOBILIZATION = 350;
+const GRID = 20; // px per foot at zoom 1
+
+let games = [
+  {id:"hopscotch",    name:"Hopscotch",        w:4,  h:16, price:275,  color:"#FACC15", icon:"⬜"},
+  {id:"foursquare",   name:"Four Square",       w:20, h:20, price:350,  color:"#EF4444", icon:"⊞"},
+  {id:"alphabettrail",name:"Alphabet Trail",    w:6,  h:30, price:450,  color:"#3B82F6", icon:"🔤"},
+  {id:"numbergrid",   name:"Number Grid",       w:10, h:10, price:320,  color:"#FACC15", icon:"#"},
+  {id:"basketball",   name:"Basketball Court",  w:42, h:74, price:1200, color:"#F97316", icon:"🏀"},
+  {id:"soccer",       name:"Soccer Lines",      w:30, h:50, price:800,  color:"#22C55E", icon:"⚽"},
+  {id:"compass",      name:"Compass Rose",      w:12, h:12, price:290,  color:"#FACC15", icon:"🧭"},
+  {id:"maze",         name:"Maze Game",         w:20, h:20, price:480,  color:"#8B5CF6", icon:"🔀"},
+  {id:"snakes",       name:"Snakes & Ladders",  w:20, h:20, price:520,  color:"#EF4444", icon:"🐍"},
+  {id:"target",       name:"Target Game",       w:14, h:14, price:260,  color:"#3B82F6", icon:"🎯"},
+  {id:"agility",      name:"Agility Ladder",    w:2,  h:20, price:180,  color:"#FACC15", icon:"⚡"},
+  {id:"shuttle",      name:"Shuttle Run Lines", w:6,  h:40, price:220,  color:"#FFFFFF", icon:"↕"},
+  {id:"canada",       name:"Map of Canada",     w:30, h:20, price:650,  color:"#EF4444", icon:"🍁"},
+];
+
+let placedGames = [];   // {uid, gameId, x, y, rotation}
+let selectedUid = null;
+let zoom = 1;
+let dims = {w:100, h:80};
+let currentMethod = 'manual';
+let dragGameId = null;  // from library
+let dragPlacedUid = null, dragOffX = 0, dragOffY = 0;
+let quotes = [];
+
+// ════════════════════════════════════════════
+// SETUP FLOW
+// ════════════════════════════════════════════
+function chooseMethod(m){
+  currentMethod = m;
+  document.getElementById('step-method').style.display = 'none';
+  document.getElementById('step-dims').style.display  = 'block';
+  const titles = {geo:'📍 School Address', drone:'🚁 Drone Photo', manual:'📐 Manual Dimensions'};
+  document.getElementById('dims-title').textContent = titles[m];
+  document.getElementById('geo-section').style.display   = m==='geo'  ?'block':'none';
+  document.getElementById('drone-section').style.display = m==='drone'?'block':'none';
+  document.getElementById('api-key-hint').style.display  = m==='geo'  ?'block':'none';
+  updateAreaInfo();
+}
+function goBack(){
+  document.getElementById('step-dims').style.display   = 'none';
+  document.getElementById('step-method').style.display = 'block';
+}
+function updateAreaInfo(){
+  const w = +document.getElementById('inp-w').value||0;
+  const h = +document.getElementById('inp-h').value||0;
+  document.getElementById('area-info').textContent =
+    `Area: ${(w*h).toLocaleString()} sq ft · ${Math.round(w*h*0.0929)} m²`;
+}
+document.getElementById('inp-w').addEventListener('input', updateAreaInfo);
+document.getElementById('inp-h').addEventListener('input', updateAreaInfo);
+
+// Google Maps search
+async function searchMap(){
+  const key  = document.getElementById('api-key-input').value.trim();
+  const addr = document.getElementById('addr-input').value.trim();
+  const errEl = document.getElementById('map-error');
+  const sucEl = document.getElementById('map-success');
+  errEl.style.display = 'none'; sucEl.style.display = 'none';
+  if(!addr){ errEl.textContent='Please enter a school address.'; errEl.style.display='block'; return; }
+  if(!key){  errEl.textContent='Please enter your Google Maps API key first.'; errEl.style.display='block'; return; }
+  document.getElementById('map-search-btn').textContent = '…';
+  try {
+    const res  = await fetch(`https://maps.googleapis.com/maps/api/geocode/json?address=${encodeURIComponent(addr)}&key=${key}`);
+    const data = await res.json();
+    if(data.status!=='OK'||!data.results.length){
+      errEl.textContent='Address not found. Check the address or your API key.'; errEl.style.display='block';
+    } else {
+      const loc = data.results[0].geometry.location;
+      const fmt = data.results[0].formatted_address;
+      sucEl.textContent = `✓ Found: ${fmt} (${loc.lat.toFixed(5)}, ${loc.lng.toFixed(5)})`;
+      sucEl.style.display='block';
+      document.getElementById('api-key-hint').style.display='none';
+      const wrap = document.getElementById('map-frame-wrap');
+      wrap.innerHTML = `<iframe id="map-iframe" src="https://www.google.com/maps/embed/v1/place?key=${key}&q=${encodeURIComponent(fmt)}&zoom=19&maptype=satellite" allowfullscreen referrerpolicy="no-referrer-when-downgrade"></iframe>`;
+    }
+  } catch(e){
+    errEl.textContent='Network error. Check your API key and connection.'; errEl.style.display='block';
+  }
+  document.getElementById('map-search-btn').textContent='Search';
+}
+
+// Drone photo
+function loadDrone(e){
+  const file = e.target.files[0]; if(!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const img = document.getElementById('drone-preview');
+    img.src = ev.target.result; img.style.display='block';
+    document.getElementById('drone-drop').innerHTML='';
+    document.getElementById('drone-drop').appendChild(img);
+    document.getElementById('drone-scale').style.display='block';
+  };
+  reader.readAsDataURL(file);
+}
+
+function openDesigner(){
+  dims.w = Math.max(10, +document.getElementById('inp-w').value||100);
+  dims.h = Math.max(10, +document.getElementById('inp-h').value||80);
+  document.getElementById('setup-screen').style.display='none';
+  document.getElementById('designer').style.display='flex';
+  renderLibrary();
+  buildCanvas();
+  updatePricing();
+}
+function newDesign(){
+  placedGames=[]; selectedUid=null; zoom=1;
+  document.getElementById('designer').style.display='none';
+  document.getElementById('admin-panel').style.display='none';
+  document.getElementById('quote-panel').style.display='none';
+  document.getElementById('quote-success').style.display='none';
+  document.getElementById('setup-screen').style.display='flex';
+  document.getElementById('step-dims').style.display='none';
+  document.getElementById('step-method').style.display='block';
+  setActiveTab('designer');
+}
+
+// ════════════════════════════════════════════
+// TAB SWITCHING
+// ════════════════════════════════════════════
+function switchTab(t){
+  document.getElementById('designer').style.display    = t==='designer'?'flex':'none';
+  document.getElementById('admin-panel').style.display = t==='admin'?'flex':'none';
+  document.getElementById('quote-panel').style.display = t==='quote'?'flex':'none';
+  document.getElementById('quote-success').style.display='none';
+  setActiveTab(t);
+  if(t==='quote')  refreshQuotePanel();
+  if(t==='admin')  renderAdmin();
+}
+function setActiveTab(t){
+  document.querySelectorAll('.tab-btn').forEach((b,i)=>{
+    b.classList.toggle('active', ['designer','admin','quote'][i]===t);
+  });
+}
+
+// ════════════════════════════════════════════
+// CANVAS & GRID
+// ════════════════════════════════════════════
+function scale(){ return GRID * zoom; }
+
+function buildCanvas(){
+  const pg = document.getElementById('playground');
+  const s  = scale();
+  pg.style.width  = (dims.w * s) + 'px';
+  pg.style.height = (dims.h * s) + 'px';
+  // Grid via background
+  pg.style.backgroundImage=`repeating-linear-gradient(0deg,transparent,transparent ${s-1}px,#3a3a3a ${s-1}px,#3a3a3a ${s}px),repeating-linear-gradient(90deg,transparent,transparent ${s-1}px,#3a3a3a ${s-1}px,#3a3a3a ${s}px)`;
+  pg.style.backgroundSize=`${s}px ${s}px`;
+  document.getElementById('dim-top').textContent  = `${dims.w} ft wide`;
+  const lbl = document.getElementById('dim-left');
+  lbl.textContent = `${dims.h} ft tall`;
+  lbl.style.transform=`rotate(-90deg)`;
+  lbl.style.top = (dims.h*s/2)+'px';
+  document.getElementById('canvas-info').innerHTML=`Canvas: ${dims.w}×${dims.h} ft<br>Method: ${currentMethod}`;
+  renderPlaced();
+}
+
+function changeZoom(d){
+  zoom = Math.min(3, Math.max(0.3, zoom + d));
+  document.getElementById('zoom-label').textContent = Math.round(zoom*100)+'%';
+  buildCanvas();
+}
+
+// ════════════════════════════════════════════
+// LIBRARY
+// ════════════════════════════════════════════
+function renderLibrary(){
+  const el = document.getElementById('lib-items');
+  el.innerHTML='';
+  games.forEach(g=>{
+    const d = document.createElement('div');
+    d.className='lib-item';
+    d.draggable=true;
+    d.innerHTML=`<span class="li-icon">${g.icon}</span><div><div class="li-name">${g.name}</div><div class="li-meta">${g.w}×${g.h} ft · <span class="li-price">$${g.price}</span></div></div>`;
+    d.addEventListener('dragstart', ()=>{ dragGameId=g.id; });
+    el.appendChild(d);
+  });
+}
+
+// ════════════════════════════════════════════
+// DROP & PLACE
+// ════════════════════════════════════════════
+function dropGame(e){
+  e.preventDefault();
+  if(!dragGameId) return;
+  const rect = document.getElementById('playground').getBoundingClientRect();
+  const s    = scale();
+  const x    = Math.max(0, Math.round((e.clientX - rect.left) / s));
+  const y    = Math.max(0, Math.round((e.clientY - rect.top)  / s));
+  const g    = games.find(g=>g.id===dragGameId);
+  if(!g) return;
+  placedGames.push({uid:Date.now(), gameId:g.id, x, y, rotation:0});
+  dragGameId=null;
+  renderPlaced();
+  updatePricing();
+}
+
+// ════════════════════════════════════════════
+// RENDER PLACED GAMES
+// ════════════════════════════════════════════
+function renderPlaced(){
+  const pg = document.getElementById('playground');
+  // remove existing placed elements
+  pg.querySelectorAll('.placed-game').forEach(el=>el.remove());
+  const s = scale();
+  placedGames.forEach(p=>{
+    const g = games.find(g=>g.id===p.gameId); if(!g) return;
+    const rot = p.rotation;
+    const [gw,gh] = (rot===90||rot===270)?[g.h,g.w]:[g.w,g.h];
+    const pw=gw*s, ph=gh*s;
+    const isOver = checkOverlap(p);
+    const isSel  = p.uid===selectedUid;
+
+    const div = document.createElement('div');
+    div.className='placed-game' + (isSel?' selected':'');
+    div.dataset.uid = p.uid;
+    div.style.cssText=`left:${p.x*s}px;top:${p.y*s}px;width:${pw}px;height:${ph}px;transform:rotate(${rot}deg);outline:${isSel?'2px solid #FACC15':isOver?'2px solid #EF4444':'1px solid transparent'};box-shadow:${isSel?'0 0 12px rgba(250,204,21,.4)':isOver?'0 0 8px rgba(239,68,68,.4)':'none'}`;
+
+    // SVG
+    div.innerHTML = makeSVG(g, pw, ph) +
+      `<div class="game-toolbar">
+        <button class="gt-btn" onclick="rotateGame(${p.uid})">↻</button>
+        <button class="gt-btn del" onclick="removeGame(${p.uid})">✕</button>
+      </div>`;
+
+    div.addEventListener('mousedown', e=>startDragPlaced(e, p.uid));
+    div.addEventListener('click', e=>{ e.stopPropagation(); selectGame(p.uid); });
+    pg.appendChild(div);
+  });
+  // overlap warning
+  const anyOver = placedGames.some(p=>checkOverlap(p));
+  document.getElementById('overlap-warn').style.display = anyOver?'block':'none';
+  updateAdminLayout();
+}
+
+function checkOverlap(p1){
+  const g1=games.find(g=>g.id===p1.gameId); if(!g1) return false;
+  const buf=2;
+  return placedGames.some(p2=>{
+    if(p2.uid===p1.uid) return false;
+    const g2=games.find(g=>g.id===p2.gameId); if(!g2) return false;
+    return !(p1.x+g1.w+buf<=p2.x || p2.x+g2.w+buf<=p1.x || p1.y+g1.h+buf<=p2.y || p2.y+g2.h+buf<=p1.y);
+  });
+}
+
+// ════════════════════════════════════════════
+// DRAG PLACED GAMES
+// ════════════════════════════════════════════
+function startDragPlaced(e, uid){
+  e.stopPropagation(); e.preventDefault();
+  dragPlacedUid=uid;
+  selectGame(uid);
+  const p=placedGames.find(p=>p.uid===uid);
+  const rect=document.getElementById('playground').getBoundingClientRect();
+  const s=scale();
+  dragOffX = e.clientX - rect.left - p.x*s;
+  dragOffY = e.clientY - rect.top  - p.y*s;
+}
+document.addEventListener('mousemove', e=>{
+  if(!dragPlacedUid) return;
+  const rect=document.getElementById('playground').getBoundingClientRect();
+  const s=scale();
+  const nx=Math.max(0,Math.round((e.clientX-rect.left-dragOffX)/s));
+  const ny=Math.max(0,Math.round((e.clientY-rect.top -dragOffY)/s));
+  const p=placedGames.find(p=>p.uid===dragPlacedUid);
+  if(p){ p.x=nx; p.y=ny; renderPlaced(); }
+});
+document.addEventListener('mouseup',()=>{ if(dragPlacedUid){ dragPlacedUid=null; } });
+
+function selectGame(uid){ selectedUid=uid; renderPlaced(); }
+function clearSelection(){ selectedUid=null; renderPlaced(); }
+
+function rotateGame(uid){
+  const p=placedGames.find(p=>p.uid===uid);
+  if(p){ p.rotation=(p.rotation+90)%360; renderPlaced(); }
+}
+function removeGame(uid){
+  placedGames=placedGames.filter(p=>p.uid!==uid);
+  if(selectedUid===uid) selectedUid=null;
+  renderPlaced(); updatePricing();
+}
+
+// ════════════════════════════════════════════
+// SVG GAME RENDERERS
+// ════════════════════════════════════════════
+function makeSVG(g, pw, ph){
+  const c=g.color, s=`overflow:visible`;
+  switch(g.id){
+    case 'hopscotch': {
+      let rects='',texts='';
+      for(let i=0;i<10;i++){
+        const row=Math.floor(i/2),even=i%2===0;
+        const bw=pw/2,bh=ph/10;
+        const x=even?pw/4:(i%4===1?0:pw/2);
+        rects+=`<rect x="${x}" y="${row*bh}" width="${bw}" height="${bh}" fill="none" stroke="${c}" stroke-width="2"/>`;
+        texts+=`<text x="${pw/2}" y="${(i+0.6)*bh}" text-anchor="middle" fill="${c}" font-size="${Math.min(pw,bh)*.45}" font-weight="bold">${i+1}</text>`;
+      }
+      return `<svg width="${pw}" height="${ph}" style="${s}">${rects}${texts}</svg>`;
+    }
+    case 'foursquare':
+      return `<svg width="${pw}" height="${ph}" style="${s}">
+        <rect width="${pw}" height="${ph}" fill="none" stroke="${c}" stroke-width="3"/>
+        <line x1="${pw/2}" y1="0" x2="${pw/2}" y2="${ph}" stroke="${c}" stroke-width="2"/>
+        <line x1="0" y1="${ph/2}" x2="${pw}" y2="${ph/2}" stroke="${c}" stroke-width="2"/>
+        <text x="${pw/4}"   y="${ph/4}"   text-anchor="middle" dominant-baseline="middle" fill="${c}" font-size="${Math.min(pw,ph)*.18}" font-weight="bold">1</text>
+        <text x="${pw*.75}" y="${ph/4}"   text-anchor="middle" dominant-baseline="middle" fill="${c}" font-size="${Math.min(pw,ph)*.18}" font-weight="bold">2</text>
+        <text x="${pw/4}"   y="${ph*.75}" text-anchor="middle" dominant-baseline="middle" fill="${c}" font-size="${Math.min(pw,ph)*.18}" font-weight="bold">3</text>
+        <text x="${pw*.75}" y="${ph*.75}" text-anchor="middle" dominant-baseline="middle" fill="${c}" font-size="${Math.min(pw,ph)*.18}" font-weight="bold">4</text>
+      </svg>`;
+    case 'basketball':
+      return `<svg width="${pw}" height="${ph}" style="${s}">
+        <rect width="${pw}" height="${ph}" fill="none" stroke="${c}" stroke-width="3"/>
+        <line x1="0" y1="${ph/2}" x2="${pw}" y2="${ph/2}" stroke="${c}" stroke-width="2"/>
+        <circle cx="${pw/2}" cy="${ph/2}" r="${Math.min(pw,ph)*.09}" fill="none" stroke="${c}" stroke-width="2"/>
+        <rect x="${pw*.25}" y="0" width="${pw*.5}" height="${ph*.15}" fill="none" stroke="${c}" stroke-width="2"/>
+        <rect x="${pw*.25}" y="${ph*.85}" width="${pw*.5}" height="${ph*.15}" fill="none" stroke="${c}" stroke-width="2"/>
+        <ellipse cx="${pw/2}" cy="${ph*.15}" rx="${pw*.17}" ry="${ph*.045}" fill="none" stroke="${c}" stroke-width="2"/>
+        <ellipse cx="${pw/2}" cy="${ph*.85}" rx="${pw*.17}" ry="${ph*.045}" fill="none" stroke="${c}" stroke-width="2"/>
+        <text x="${pw/2}" y="${ph/2}" text-anchor="middle" dominant-baseline="middle" fill="${c}" font-size="${Math.min(pw/10,10)}" font-weight="bold">BASKETBALL</text>
+      </svg>`;
+    case 'target': {
+      const r=Math.min(pw,ph)/2-4;
+      return `<svg width="${pw}" height="${ph}" style="${s}">
+        <circle cx="${pw/2}" cy="${ph/2}" r="${r}"   fill="none" stroke="${c}" stroke-width="3"/>
+        <circle cx="${pw/2}" cy="${ph/2}" r="${r*.7}" fill="none" stroke="#fff" stroke-width="3"/>
+        <circle cx="${pw/2}" cy="${ph/2}" r="${r*.45}"fill="none" stroke="${c}" stroke-width="3"/>
+        <circle cx="${pw/2}" cy="${ph/2}" r="${r*.2}" fill="${c}"/>
+        <line x1="${pw/2}" y1="0" x2="${pw/2}" y2="${ph}" stroke="${c}" stroke-width="1" stroke-dasharray="4"/>
+        <line x1="0" y1="${ph/2}" x2="${pw}" y2="${ph/2}" stroke="${c}" stroke-width="1" stroke-dasharray="4"/>
+      </svg>`;
+    }
+    case 'compass': {
+      const r=Math.min(pw,ph)/2-4;
+      const dirs=[['N',0,'#EF4444'],['E',90,c],['S',180,c],['W',270,c]];
+      let labels='';
+      dirs.forEach(([d,a,cl])=>{
+        const rad=Math.PI*a/180,tx=pw/2+Math.sin(rad)*(r-12),ty=ph/2-Math.cos(rad)*(r-12);
+        labels+=`<text x="${tx}" y="${ty}" text-anchor="middle" dominant-baseline="middle" fill="${cl}" font-size="${Math.min(pw,ph)*.12}" font-weight="bold">${d}</text>`;
+      });
+      return `<svg width="${pw}" height="${ph}" style="${s}">
+        <circle cx="${pw/2}" cy="${ph/2}" r="${r}" fill="none" stroke="${c}" stroke-width="3"/>
+        <polygon points="${pw/2},${ph/2-r*.75} ${pw/2-5},${ph/2} ${pw/2},${ph/2+r*.75} ${pw/2+5},${ph/2}" fill="${c}"/>
+        ${labels}
+      </svg>`;
+    }
+    case 'numbergrid': {
+      let cells='';
+      const cols=5,rows=5,cw=pw/cols,ch=ph/rows;
+      let n=1;
+      for(let r=0;r<rows;r++) for(let cc=0;cc<cols;cc++,n++){
+        cells+=`<rect x="${cc*cw}" y="${r*ch}" width="${cw}" height="${ch}" fill="none" stroke="${c}" stroke-width="1.5"/>
+          <text x="${cc*cw+cw/2}" y="${r*ch+ch/2}" text-anchor="middle" dominant-baseline="middle" fill="${c}" font-size="${Math.min(cw,ch)*.45}" font-weight="bold">${n}</text>`;
+      }
+      return `<svg width="${pw}" height="${ph}" style="${s}">${cells}</svg>`;
+    }
+    case 'agility': {
+      const rungs=10, rh=ph/rungs;
+      let r='';
+      for(let i=0;i<=rungs;i++) r+=`<line x1="0" y1="${i*rh}" x2="${pw}" y2="${i*rh}" stroke="${c}" stroke-width="2"/>`;
+      return `<svg width="${pw}" height="${ph}" style="${s}">
+        <line x1="0" y1="0" x2="0" y2="${ph}" stroke="${c}" stroke-width="3"/>
+        <line x1="${pw}" y1="0" x2="${pw}" y2="${ph}" stroke="${c}" stroke-width="3"/>
+        ${r}
+      </svg>`;
+    }
+    case 'shuttle': {
+      const lines=6;
+      let r='';
+      for(let i=0;i<lines;i++){
+        const x=i*(pw/(lines-1));
+        r+=`<line x1="${x}" y1="0" x2="${x}" y2="${ph}" stroke="${c}" stroke-width="${i===0||i===lines-1?3:1}" stroke-dasharray="${i>0&&i<lines-1?'6':'none'}"/>`;
+      }
+      return `<svg width="${pw}" height="${ph}" style="${s}">${r}
+        <text x="${pw/2}" y="${ph*.12}" text-anchor="middle" fill="${c}" font-size="${Math.min(pw/8,11)}" font-weight="bold">SHUTTLE RUN</text>
+      </svg>`;
+    }
+    case 'soccer':
+      return `<svg width="${pw}" height="${ph}" style="${s}">
+        <rect width="${pw}" height="${ph}" fill="none" stroke="${c}" stroke-width="3"/>
+        <circle cx="${pw/2}" cy="${ph/2}" r="${Math.min(pw,ph)*.12}" fill="none" stroke="${c}" stroke-width="2"/>
+        <line x1="0" y1="${ph/2}" x2="${pw}" y2="${ph/2}" stroke="${c}" stroke-width="2"/>
+        <rect x="${pw*.3}" y="0" width="${pw*.4}" height="${ph*.12}" fill="none" stroke="${c}" stroke-width="2"/>
+        <rect x="${pw*.3}" y="${ph*.88}" width="${pw*.4}" height="${ph*.12}" fill="none" stroke="${c}" stroke-width="2"/>
+      </svg>`;
+    case 'snakes':
+      return `<svg width="${pw}" height="${ph}" style="${s}">
+        <rect width="${pw}" height="${ph}" fill="none" stroke="${c}" stroke-width="2"/>
+        ${[0,1,2,3,4].map(r=>[0,1,2,3,4].map(col=>{
+          const cw2=pw/5,ch2=ph/5;
+          return `<rect x="${col*cw2}" y="${r*ch2}" width="${cw2}" height="${ch2}" fill="none" stroke="${c}" stroke-width="1"/>`;
+        }).join('')).join('')}
+        <path d="M${pw*.1},${ph*.9} Q${pw*.5},${ph*.5} ${pw*.9},${ph*.1}" stroke="${c}" stroke-width="4" fill="none" stroke-linecap="round"/>
+        <line x1="${pw*.2}" y1="${ph*.2}" x2="${pw*.8}" y2="${ph*.8}" stroke="#22C55E" stroke-width="4" stroke-dasharray="8"/>
+      </svg>`;
+    default:
+      return `<svg width="${pw}" height="${ph}" style="${s}">
+        <rect width="${pw}" height="${ph}" fill="none" stroke="${c}" stroke-width="2"/>
+        <text x="${pw/2}" y="${ph/2}" text-anchor="middle" dominant-baseline="middle" fill="${c}" font-size="${Math.min(pw/(g.name.length*.6),ph*.12,13)}" font-weight="bold">${g.name.toUpperCase()}</text>
+      </svg>`;
+  }
+}
+
+// ════════════════════════════════════════════
+// PRICING
+// ════════════════════════════════════════════
+function updatePricing(){
+  const list=document.getElementById('price-list');
+  const totSec=document.getElementById('price-totals');
+  if(placedGames.length===0){
+    list.innerHTML='<div class="price-empty">Drag games onto the canvas to see pricing</div>';
+    totSec.style.display='none';
+    return;
+  }
+  let html='';
+  let sum=0;
+  placedGames.forEach(p=>{
+    const g=games.find(g=>g.id===p.gameId); if(!g) return;
+    sum+=g.price;
+    const sel=p.uid===selectedUid;
+    html+=`<div class="price-row${sel?' sel':''}" onclick="selectGame(${p.uid})">${g.name}<span class="amt">$${g.price}</span></div>`;
+  });
+  list.innerHTML=html;
+  totSec.style.display='block';
+  document.getElementById('mob-amt').textContent='$'+MOBILIZATION;
+  document.getElementById('total-amt').textContent='$'+(sum+MOBILIZATION).toLocaleString();
+}
+
+// ════════════════════════════════════════════
+// ADMIN
+// ════════════════════════════════════════════
+function renderAdmin(){
+  // game list
+  let html='';
+  games.forEach((g,i)=>{
+    html+=`<div class="admin-game-row">
+      <span>${g.icon} ${g.name}</span>
+      <span class="meta">${g.w}×${g.h}ft · <span style="color:#22C55E">$${g.price}</span></span>
+      <button class="del-btn" onclick="adminRemoveGame(${i})">✕</button>
+    </div>`;
+  });
+  document.getElementById('admin-game-list').innerHTML=html;
+  // quotes
+  if(quotes.length){
+    let qh='';
+    quotes.forEach(q=>{
+      qh+=`<div style="background:#111;border-radius:6px;padding:10px;margin-bottom:8px;font-size:11px">
+        <div style="color:#FACC15;font-weight:700">${q.school}</div>
+        <div style="color:#888">${q.contact} · ${q.city}</div>
+        <div style="color:#888">${q.email} · ${q.phone}</div>
+        <div style="color:#22C55E;margin-top:4px">Est: $${q.total.toLocaleString()} · ${q.games} game(s)</div>
+      </div>`;
+    });
+    document.getElementById('admin-quotes').innerHTML=qh;
+  }
+  updateAdminLayout();
+}
+function updateAdminLayout(){
+  const el=document.getElementById('admin-layout-info');
+  if(!el) return;
+  let html=`Games placed: ${placedGames.length}`;
+  placedGames.forEach(p=>{
+    const g=games.find(g=>g.id===p.gameId);
+    if(g) html+=`<br><span style="color:#555">${g.name} @ (${p.x},${p.y}) ft</span>`;
+  });
+  el.innerHTML=html;
+}
+function adminRemoveGame(i){
+  games.splice(i,1);
+  renderAdmin();
+  renderLibrary();
+}
+function adminAddGame(){
+  const name=document.getElementById('ag-name').value.trim();
+  if(!name) return;
+  games.push({
+    id:name.toLowerCase().replace(/\s/g,''),
+    name, icon:document.getElementById('ag-icon').value||'⬛',
+    w:+document.getElementById('ag-w').value||10,
+    h:+document.getElementById('ag-h').value||10,
+    price:+document.getElementById('ag-price').value||300,
+    color:document.getElementById('ag-color').value
+  });
+  ['ag-name','ag-icon','ag-w','ag-h','ag-price'].forEach(id=>document.getElementById(id).value='');
+  renderAdmin(); renderLibrary();
+}
+
+// ════════════════════════════════════════════
+// QUOTE
+// ════════════════════════════════════════════
+function refreshQuotePanel(){
+  const total = placedGames.reduce((s,p)=>{ const g=games.find(g=>g.id===p.gameId); return s+(g?g.price:0);},0) + (placedGames.length?MOBILIZATION:0);
+  let rows='';
+  placedGames.forEach(p=>{ const g=games.find(g=>g.id===p.gameId); if(g) rows+=`<div class="qs-row"><span>${g.name}</span><span style="color:#22C55E">$${g.price}</span></div>`; });
+  if(!rows) rows='<div style="color:#555;font-size:11px">No games placed yet.</div>';
+  document.getElementById('quote-summary-body').innerHTML=`<div style="font-size:11px;color:#888;margin-bottom:6px">Canvas: ${dims.w}×${dims.h} ft · ${placedGames.length} game(s)</div>${rows}`;
+  document.getElementById('qs-total').textContent='$'+total.toLocaleString();
+  // enable submit
+  checkQuoteForm();
+  ['q-school','q-email'].forEach(id=>document.getElementById(id).addEventListener('input',checkQuoteForm));
+}
+function checkQuoteForm(){
+  const ok=document.getElementById('q-school').value.trim()&&document.getElementById('q-email').value.trim();
+  document.getElementById('submit-btn').disabled=!ok;
+  document.getElementById('submit-btn').style.background=ok?'#FACC15':'#333';
+  document.getElementById('submit-btn').style.color=ok?'#000':'#666';
+}
+function submitQuote(){
+  const total=placedGames.reduce((s,p)=>{const g=games.find(g=>g.id===p.gameId);return s+(g?g.price:0);},0)+(placedGames.length?MOBILIZATION:0);
+  quotes.push({
+    school:document.getElementById('q-school').value,
+    contact:document.getElementById('q-contact').value,
+    city:document.getElementById('q-city').value,
+    email:document.getElementById('q-email').value,
+    phone:document.getElementById('q-phone').value,
+    total, games:placedGames.length
+  });
+  document.getElementById('quote-panel').style.display='none';
+  document.getElementById('quote-success').style.display='flex';
+}
+</script>
+</body>
+</html>
